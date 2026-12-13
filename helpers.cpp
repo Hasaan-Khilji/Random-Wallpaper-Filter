@@ -81,12 +81,6 @@ void mirrord(int height, int width, Image &image) {
 
 
 // Blur image
-#include <vector>
-#include <algorithm>
-#include <cmath>
-
-using namespace std;
-
 // Helper: Runs one horizontal + one vertical sliding-window box blur pass
 void boxBlurPass(int height, int width, vector<vector<Pixel>> &src, vector<vector<Pixel>> &temp, int r)
 {
@@ -159,7 +153,7 @@ void blur(int height, int width, Image &image)
     double sigma = D * strength;
     if (sigma < 0.5) return; // Too small to noticeably blur
 
-    // 1. Calculate the 3 box widths for a 3-pass Gaussian approximation
+    // Calculate the 3 box widths for a 3-pass Gaussian approximation
     int n = 3;
     double wIdeal = sqrt((12.0 * sigma * sigma / n) + 1.0);
     int wl = floor(wIdeal);
@@ -169,10 +163,10 @@ void blur(int height, int width, Image &image)
     double mIdeal = (12.0 * sigma * sigma - n * wl * wl - 4.0 * n * wl - 3.0 * n) / (-4.0 * wl - 4.0);
     int m = round(mIdeal);
 
-    // 2. Allocate the temporary buffer only once
+    // Allocate the temporary buffer only once
     vector<vector<Pixel>> temp(height, vector<Pixel>(width));
 
-    // 3. Run the 3 passes
+    // Run the 3 passes
     for (int pass = 0; pass < n; pass++)
     {
         int boxWidth = (pass < m) ? wl : wu;

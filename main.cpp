@@ -92,7 +92,7 @@ int main(int argc, char *argv[])
 
     std::random_device rd;
     std::mt19937 rng(rd());
-    std::uniform_int_distribution<size_t> filter_dist(0, filter_keys.size() - 1);
+    std::uniform_int_distribution<size_t> filter_dist(0, filter_keys.size() - 2); // Exclude 'n' from random selection
 
     fs::path input_path;
     std::vector<char> filter_queue;
@@ -101,9 +101,13 @@ int main(int argc, char *argv[])
     {
         if (argc == 1)
         {
-            // Mode 1: Random image from Pictures + 1 random filter
+            // Mode 1: Random image from Pictures + random filters
             input_path = pick_random_image(get_pictures_folder(), rng);
-            filter_queue.push_back(filter_keys[filter_dist(rng)]);
+            size_t num_filters = std::uniform_int_distribution<size_t>(1, 4)(rng);
+            for (size_t i = 0; i < num_filters; ++i)
+            {
+                filter_queue.push_back(filter_keys[filter_dist(rng)]);
+            }
         }
         else if (argc == 2)
         {
@@ -127,9 +131,13 @@ int main(int argc, char *argv[])
                           << "  n - No Filter\n\n";
                 return 0;
             }
-            // Mode 2: Given image + 1 random filter
+            // Mode 2: Given image + random filters
             input_path = argv[1];
-            filter_queue.push_back(filter_keys[filter_dist(rng)]);
+            size_t num_filters = std::uniform_int_distribution<size_t>(1, 4)(rng);
+            for (size_t i = 0; i < num_filters; ++i)
+            {
+                filter_queue.push_back(filter_keys[filter_dist(rng)]);
+            }
         }
         else if (argc == 3)
         {
