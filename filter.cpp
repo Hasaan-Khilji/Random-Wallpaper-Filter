@@ -12,7 +12,7 @@ using namespace std;
 int main(int argc, char *argv[])
 {
     // Define allowable filters
-    const char *filters = "begr";
+    const char *filters = "begudrlvh";
 
     // Get filter flag and check validity
     int filter = getopt(argc, argv, filters);
@@ -106,8 +106,23 @@ int main(int argc, char *argv[])
             grayscale(height, width, image);
             break;
 
+        case 'h':
+            fliph(height, width, image);
+            break;
+        case 'v':
+            flipv(height, width, image);
+            break;
+        case 'u':
+            mirroru(height, width, image);
+            break;
+        case 'd':
+            mirrord(height, width, image);
+            break;
         case 'r':
-            reflect(height, width, image);
+            mirrorr(height, width, image);
+            break;
+        case 'l':
+            mirrorl(height, width, image);
             break;
     }
 
