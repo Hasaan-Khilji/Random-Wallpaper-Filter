@@ -1,2 +1,6 @@
-filter:
-	clang -ggdb3 -gdwarf-4 -O0 -Qunused-arguments -std=c11 -Wall -Werror -Wextra -Wno-gnu-folding-constant -Wno-sign-compare -Wno-unused-parameter -Wno-unused-variable -Wshadow -lm -o filter filter.c helpers.c
+CXX = g++
+CXXFLAGS = -Wall -Wextra -Werror -Wno-unused-parameter -std=c++20 -O2
+
+filter: filter.cpp helpers.cpp helpers.hpp bmp.h
+	$(CXX) $(CXXFLAGS) filter.cpp helpers.cpp -o filter
+
