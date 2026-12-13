@@ -1,6 +1,7 @@
 #include "helpers.hpp"
 #include <cmath>
 #include <vector>
+#include <algorithm>
 
 using namespace std;
 
@@ -43,8 +44,8 @@ void flipv(int height, int width, Image &image) {
     }
 }
 
-// Mirror left half of image to the right
-void mirrorl(int height, int width, Image &image) {
+// Mirror right half of image to the left
+void mirrorr(int height, int width, Image &image) {
 	for (int i = 0; i < height; i++) {
     	for (int j = 0; j < width/2; j++) {
 			image[i][j] = image[i][width - 1- j];
@@ -53,7 +54,7 @@ void mirrorl(int height, int width, Image &image) {
 }
 
 // Mirror left half of image to the right
-void mirrorr(int height, int width, Image &image) {
+void mirrorl(int height, int width, Image &image) {
 	for (int i = 0; i < height; i++) {
     	for (int j = 0; j < width/2; j++) {
 			image[i][width - 1- j] = image[i][j];
@@ -61,7 +62,7 @@ void mirrorr(int height, int width, Image &image) {
     }
 }
 
-// Mirror left half of image to the right
+// Mirror upper half of image to the lower
 void mirroru(int height, int width, Image &image) {
 	for (int i = 0; i < height/2; i++) {
     	for (int j = 0; j < width; j++) {
@@ -70,7 +71,7 @@ void mirroru(int height, int width, Image &image) {
     }
 }
 
-// Mirror left half of image to the right
+// Mirror lower half of image to the upper
 void mirrord(int height, int width, Image &image) {
 	for (int i = 0; i < height/2; i++) {
     	for (int j = 0; j < width; j++) {
@@ -148,20 +149,20 @@ void boxBlurPass(int height, int width, vector<vector<Pixel>> &src, vector<vecto
 // Main Function: Fast Gaussian Blur via 3 Box Blur Passes
 void blur(int height, int width, Image &image)
 {
-	double strength = 0.005;
+    double strength = 0.015; // Noticeable blur on both thumbnails and 1080p/4K wallpapers
     int D = min(height, width);
-    double sigma = D * strength;
-    if (sigma < 0.5) return; // Too small to noticeably blur
+    double sigma = max(1.0, D * strength); // Guarantee at least sigma = 1.0 (wl >= 3, r >= 1)
 
     // Calculate the 3 box widths for a 3-pass Gaussian approximation
     int n = 3;
     double wIdeal = sqrt((12.0 * sigma * sigma / n) + 1.0);
     int wl = floor(wIdeal);
     if (wl % 2 == 0) wl--; // Must be odd
+    if (wl < 3) wl = 3;    // Ensure radius r >= 1 so boxBlurPass never no-ops
     int wu = wl + 2;
 
     double mIdeal = (12.0 * sigma * sigma - n * wl * wl - 4.0 * n * wl - 3.0 * n) / (-4.0 * wl - 4.0);
-    int m = round(mIdeal);
+    int m = max(0, min(n, static_cast<int>(round(mIdeal))));
 
     // Allocate the temporary buffer only once
     vector<vector<Pixel>> temp(height, vector<Pixel>(width));
@@ -220,21 +221,21 @@ void edges(int height, int width, Image &image)
 			}
 			
 			//exception for if the color value is outside the maximum
-			int magicians_red = sqrt(pow(Gy_red,2) + pow(Gx_red, 2));
+			int magicians_red = round(sqrt(Gy_red * Gy_red + Gx_red * Gx_red));
 			if(magicians_red>255)
 			magicians_red=255;
 
 			image[i][j].r = magicians_red;
 
 
-			int all_blue = sqrt(pow(Gy_blue,2) + pow(Gx_blue, 2));
+			int all_blue = round(sqrt(Gy_blue * Gy_blue + Gx_blue * Gx_blue));
 			if(all_blue >255)
 			all_blue =255;
 
 			image[i][j].b = all_blue;
 
 
-			int hierophant_green = sqrt(pow(Gy_green,2) + pow(Gx_green, 2));
+			int hierophant_green = round(sqrt(Gy_green * Gy_green + Gx_green * Gx_green));
 			if(hierophant_green>255)
 			hierophant_green =255;
 

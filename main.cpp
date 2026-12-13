@@ -16,11 +16,35 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include <algorithm>
 
 #include "helpers.hpp"
 
 namespace fs = std::filesystem;
 using FilterFn = std::function<void(int, int, Image &)>;
+
+struct FilterInfo {
+    std::string name;
+    FilterFn fn;
+};
+
+void print_help(std::ostream &out,
+                const std::vector<char> &filter_keys,
+                const std::unordered_map<char, FilterInfo> &filters)
+{
+    out << "Usage:\n"
+        << "  wallpaper.exe                     (random image + random filter)\n"
+        << "  wallpaper.exe <image>             (given image + random filter)\n"
+        << "  wallpaper.exe <image> <filters>   (e.g. wallpaper.exe pic.jpg -gb)\n"
+        << "  wallpaper.exe -help               (this help message)\n\n"
+        << "Supported filters:\n";
+
+    for (char key : filter_keys)
+    {
+        out << "  " << key << " - " << filters.at(key).name << "\n";
+    }
+    out << "\n";
+}
 
 // Helper: Locate the user's Windows Pictures folder reliably
 fs::path get_pictures_folder()
@@ -76,18 +100,19 @@ bool set_windows_wallpaper(const fs::path &bmp_path)
 int main(int argc, char *argv[])
 {
     // Filter registry
-    const std::unordered_map<char, FilterFn> filters = {
-        {'b', blur},
-        {'e', edges},
-        {'g', grayscale},
-        {'h', fliph},
-        {'v', flipv},
-        {'u', mirroru},
-        {'d', mirrord},
-        {'r', mirrorr},
-        {'l', mirrorl},
-        {'n', nofilter}
+    const std::unordered_map<char, FilterInfo> filters = {
+        {'b', {"Blur",         blur}},
+        {'e', {"Edges",        edges}},
+        {'g', {"Grayscale",    grayscale}},
+        {'h', {"Flip Horizontal", fliph}},
+        {'v', {"Flip Vertical",   flipv}},
+        {'u', {"Mirror Up",    mirroru}},
+        {'d', {"Mirror Down",  mirrord}},
+        {'r', {"Mirror Right", mirrorr}},
+        {'l', {"Mirror Left",  mirrorl}},
+        {'n', {"No Filter",    nofilter}}
     };
+
     const std::vector<char> filter_keys = {'b', 'e', 'g', 'h', 'v', 'u', 'd', 'r', 'l', 'n'};
 
     std::random_device rd;
@@ -106,29 +131,18 @@ int main(int argc, char *argv[])
             size_t num_filters = std::uniform_int_distribution<size_t>(1, 4)(rng);
             for (size_t i = 0; i < num_filters; ++i)
             {
-                filter_queue.push_back(filter_keys[filter_dist(rng)]);
+                int rand = filter_dist(rng);
+                if (std::find(filter_queue.begin(), filter_queue.end(), filter_keys[rand]) == filter_queue.end()) // Avoid duplicates
+                {
+                    filter_queue.push_back(filter_keys[rand]);
+                }
             }
         }
         else if (argc == 2)
         {
             if (std::string(argv[1]) == "-help")
             {
-                std::cout << "Usage:\n"
-                          << "  wallpaper.exe                     (random image + random filter)\n"
-                          << "  wallpaper.exe <image>             (given image + random filter)\n"
-                          << "  wallpaper.exe <image> <filters>   (e.g. wallpaper.exe pic.jpg -gb)\n"
-                          << "  wallpaper.exe -help               (this help message)\n\n"
-                          << "Supported filters:\n"
-                          << "  g - Grayscale\n"
-                          << "  b - Blur\n"
-                          << "  e - Edges\n"
-                          << "  h - Flip Horizontal\n"
-                          << "  v - Flip Vertical\n"
-                          << "  u - Mirror Up\n"
-                          << "  d - Mirror Down\n"
-                          << "  r - Mirror Right\n"
-                          << "  l - Mirror Left\n"
-                          << "  n - No Filter\n\n";
+                print_help(std::cout, filter_keys, filters);
                 return 0;
             }
             // Mode 2: Given image + random filters
@@ -136,7 +150,11 @@ int main(int argc, char *argv[])
             size_t num_filters = std::uniform_int_distribution<size_t>(1, 4)(rng);
             for (size_t i = 0; i < num_filters; ++i)
             {
-                filter_queue.push_back(filter_keys[filter_dist(rng)]);
+                int rand = filter_dist(rng);
+                if (std::find(filter_queue.begin(), filter_queue.end(), filter_keys[rand]) == filter_queue.end()) // Avoid duplicates
+                {
+                    filter_queue.push_back(filter_keys[rand]);
+                }
             }
         }
         else if (argc == 3)
@@ -149,41 +167,26 @@ int main(int argc, char *argv[])
                 if (c == '-') continue;
                 if (!filters.count(c))
                 {
-                    std::cerr << "Unknown filter flag: '" << c << "'\n Run ./wallpaper.exe -help for usage instructions.\n\n";
+                    std::cerr << "Unknown filter flag: '" << c << "'\n Run wallpaper.exe -help for usage instructions.\n\n";
                     return 1;
                 }
                 filter_queue.push_back(c);
             }
             if (filter_queue.empty())
             {
-                std::cerr << "No valid filters specified.\n Run ./wallpaper.exe -help for usage instructions.\n\n";
+                std::cerr << "No valid filters specified.\n Run wallpaper.exe -help for usage instructions.\n\n";
                 return 1;
             }
         }
         else
         {
-            std::cerr << "Usage:\n"
-                      << "  wallpaper.exe                     (random image + random filter)\n"
-                      << "  wallpaper.exe <image>             (given image + random filter)\n"
-                      << "  wallpaper.exe <image> <filters>   (e.g. wallpaper.exe pic.jpg -gb)\n"
-                      << "  wallpaper.exe -help               (this help message)\n\n"
-                      << "Supported filters:\n"
-                      << "  g - Grayscale\n"
-                      << "  b - Blur\n"
-                      << "  e - Edges\n"
-                      << "  h - Flip Horizontal\n"
-                      << "  v - Flip Vertical\n"
-                      << "  u - Mirror Up\n"
-                      << "  d - Mirror Down\n"
-                      << "  r - Mirror Right\n"
-                      << "  l - Mirror Left\n"
-                      << "  n - No Filter\n\n";
+            print_help(std::cerr, filter_keys, filters);
             return 1;
         }
 
         if (!fs::exists(input_path))
         {
-            std::cerr << "File not found: " << input_path << "\n\n" << "Run ./wallpaper.exe -help for usage instructions.\n\n";
+            std::cerr << "File not found: " << input_path << "\n\n" << "Run wallpaper.exe -help for usage instructions.\n\n";
             return 2;
         }
 
@@ -211,7 +214,7 @@ int main(int argc, char *argv[])
         // 2. Apply queued filters in exact order
         for (char f : filter_queue)
         {
-            filters.at(f)(height, width, image);
+            filters.at(f).fn(height, width, image);
         }
 
         // 3. Flatten back into contiguous RGB buffer
@@ -243,6 +246,13 @@ int main(int argc, char *argv[])
         }
 
         std::cout << "Applied wallpaper from: " << input_path.filename().string() << "\n";
+        std::cout << "Applied filters: ";
+        for (size_t i = 0; i < filter_queue.size(); ++i)
+        {
+            std::cout << filters.at(filter_queue[i]).name;
+            if (i + 1 < filter_queue.size()) std::cout << ", ";
+        }
+        std::cout << "\n";
     }
     catch (const std::exception &e)
     {
