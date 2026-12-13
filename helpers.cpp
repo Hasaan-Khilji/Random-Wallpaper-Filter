@@ -38,39 +38,67 @@ void blur(int height, int width, vector<vector<RGBTRIPLE>> &image)
 // Detect edges
 void edges(int height, int width, vector<vector<RGBTRIPLE>> &image)
 {
-	int G_x[9] = {-1, 0, 1, -2, 0, 2, -1, 0, 1};
-	int G_y[9] = {-1, -2, -1, 0, 0,0, 1, 2, 1};
-	int Gx_red = 0, Gy_red = 0, Gx_blue = 0, Gy_blue = 0, Gx_green = 0, Gy_green = 0;
     // Code for Edging
 	vector<vector<RGBTRIPLE>> original(height, vector<RGBTRIPLE>(width));
-	 for (int i = 0; i < height; i++) {
-        for (int j = 0; j < width; j++) {
-	    original[i][j] = image[i][j];
-	}
+
+	//making a copy of the original image array for reference
+	for (int i = 0; i < height; i++) {
+		for (int j = 0; j < width; j++) {
+			original[i][j] = image[i][j];
+		}
     }
-	for(int i =0; i< height; i++){
-		for(int j=0; j< width; j++){
-			int counter = 0;
-			for(int k =-1; k<=1; k++){
-				for(int l=-1; l<=1; l++){
-					Gy_red += original[k][l].rgbtRed*G_y[counter];
-					Gy_blue += original[k][l].rgbtBlue*G_y[counter];
-					Gy_green += original[k][l].rgbtGreen*G_y[counter];
-					Gx_red += original[k][l].rgbtRed*G_x[counter];
-					Gx_blue += original[k][l].rgbtBlue*G_x[counter];
-					Gx_green += original[k][l].rgbtGreen*G_x[counter];
+
+	//initializing kernels
+	int G_x[9] = {-1, 0, 1, -2, 0, 2, -1, 0, 1};
+	int G_y[9] = {-1, -2, -1, 0, 0, 0, 1, 2, 1};
+
+	//iterating over every individual pixel
+	for(int i = 0; i < height; i++){
+		for(int j = 0; j < width; j++){
+		
+			//intializing Gx and Gy variables for individual colors
+			int Gx_red = 0, Gy_red = 0, Gx_blue = 0, Gy_blue = 0, Gx_green = 0, Gy_green = 0;
+			int counter = 0; //intializing counter
+
+			//iterating over the 3x3 grid surrounding each individual pixel
+			for(int k = i - 1; k <= i + 1; k++){
+				for(int l = j - 1; l <= j + 1; l++){
+
+					//ignoring the non-existant pixels
+					if (!(k < 0 || k >= height || l < 0 || l >= width))
+                    {
+					Gy_red += original[k][l].rgbtRed * G_y[counter];
+					Gy_blue += original[k][l].rgbtBlue * G_y[counter];
+					Gy_green += original[k][l].rgbtGreen * G_y[counter];
+					Gx_red += original[k][l].rgbtRed * G_x[counter];
+					Gx_blue += original[k][l].rgbtBlue * G_x[counter];
+					Gx_green += original[k][l].rgbtGreen * G_x[counter];
+					}
 					counter++;
 				}
 			}
-			Gy_red /= 9;
-			Gy_blue /= 9;
-			Gy_green /= 9;
-			Gx_red /= 9;
-			Gx_blue /=9;
-			Gx_green /= 9;
-			image[i][j].rgbtRed = sqrt(pow(Gy_red,2)+ pow(Gx_red, 2));
-			image[i][j].rgbtBlue = sqrt(pow(Gy_blue,2)+ pow(Gx_blue, 2));
-			image[i][j].rgbtGreen = sqrt(pow(Gy_green,2)+ pow(Gx_green, 2));
+			
+			//exception for if the color value is outside the maximum
+			int magicians_red = sqrt(pow(Gy_red,2) + pow(Gx_red, 2));
+			if(magicians_red>255)
+			magicians_red=255;
+
+			image[i][j].rgbtRed = magicians_red;
+
+
+			int all_blue = sqrt(pow(Gy_blue,2) + pow(Gx_blue, 2));
+			if(all_blue >255)
+			all_blue =255;
+
+			image[i][j].rgbtBlue = all_blue;
+
+
+			int hierophant_green = sqrt(pow(Gy_green,2) + pow(Gx_green, 2));
+			if(hierophant_green>255)
+			hierophant_green =255;
+
+			image[i][j].rgbtGreen = hierophant_green;
+		
 		}
 
 	}
