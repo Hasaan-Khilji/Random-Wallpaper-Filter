@@ -1,151 +1,213 @@
-#include <cmath>
-#include <cstdlib>
-#include <fstream>
-#include <getopt.h>
+#define STB_IMAGE_IMPLEMENTATION
+#include "stb_image.h"
+
+#define STB_IMAGE_WRITE_IMPLEMENTATION
+#include "stb_image_write.h"
+
+#include <windows.h>
+#include <shlobj.h>
+
+#include <algorithm>
+#include <cctype>
+#include <filesystem>
+#include <functional>
 #include <iostream>
+#include <random>
+#include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "helpers.hpp"
 
-using namespace std;
+namespace fs = std::filesystem;
+using FilterFn = std::function<void(int, int, Image &)>;
 
-int main(int argc, char *argv[])
+// Helper: Locate the user's Windows Pictures folder reliably
+fs::path get_pictures_folder()
 {
-    // Define allowable filters
-    const char *filters = "begudrlvh";
-
-    // Get filter flag and check validity
-    int filter = getopt(argc, argv, filters);
-    if (filter == '?')
+    PWSTR path = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Pictures, 0, nullptr, &path)))
     {
-        cout << "Invalid filter.\n";
-        return 1;
+        fs::path result(path);
+        CoTaskMemFree(path);
+        return result;
     }
+    return fs::path(std::getenv("USERPROFILE")) / "Pictures";
+}
 
-    // Ensure only one filter
-    if (getopt(argc, argv, filters) != -1)
+// Helper: Pick a random supported image from Pictures
+fs::path pick_random_image(const fs::path &dir, std::mt19937 &rng)
+{
+    std::vector<fs::path> candidates;
+    for (const auto &entry : fs::directory_iterator(dir))
     {
-        cout << "Only one filter allowed.\n";
-        return 2;
-    }
+        if (!entry.is_regular_file()) continue;
 
-    // Ensure proper usage
-    if (argc != optind + 2)
-    {
-        cout << "Usage: ./filter [flag] infile outfile\n";
-        return 3;
-    }
+        std::string ext = entry.path().extension().string();
+        std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
 
-    // Remember filenames
-    const char *infile = argv[optind];
-    const char *outfile = argv[optind + 1];
-
-    // Open input file in binary mode
-    ifstream inptr(infile, ios::binary);
-    if (!inptr) {
-    	cout << "Could not open " << infile << ".\n";
-        return 4;
-    }
-
-    // Open output file in binary mode
-    ofstream outptr(outfile, ios::binary);
-    if (!outptr)
-    {
-        cout << "Could not create " << outfile << ".\n";
-        return 5;
-    }
-
-    // Read infile's BITMAPFILEHEADER
-    BITMAPFILEHEADER bf;
-    inptr.read(reinterpret_cast<char *>(&bf), sizeof(BITMAPFILEHEADER));
-
-    // Read infile's BITMAPINFOHEADER
-    BITMAPINFOHEADER bi;
-    inptr.read(reinterpret_cast<char *>(&bi), sizeof(BITMAPINFOHEADER));
-
-    // Ensure infile is (likely) a 24-bit uncompressed BMP 4.0
-    if (bf.bfType != 0x4d42 || bf.bfOffBits != 54 || bi.biSize != 40 ||
-        bi.biBitCount != 24 || bi.biCompression != 0)
-    {
-        cout << "Unsupported file format.\n";
-        return 6;
-    }
-
-    // Get image's dimensions
-    int height = abs(bi.biHeight);
-    int width = bi.biWidth;
-
-    // Allocate 2D vector for image
-    vector<vector<RGBTRIPLE>> image(height, vector<RGBTRIPLE>(width));
-
-    // Determine padding for scanlines
-    int padding = (4 - (width * sizeof(RGBTRIPLE)) % 4) % 4;
-
-    // Iterate over infile's scanlines
-    for (int i = 0; i < height; i++)
-    {
-        // Read row into pixel vector
-        inptr.read(reinterpret_cast<char *>(image[i].data()), width * sizeof(RGBTRIPLE));
-
-        // Skip over padding
-        inptr.seekg(padding, ios::cur);
-    }
-
-    // Filter image
-    switch (filter)
-    {
-        case 'b':
-            blur(height, width, image);
-            break;
-
-        case 'e':
-            edges(height, width, image);
-            break;
-
-        case 'g':
-            grayscale(height, width, image);
-            break;
-
-        case 'h':
-            fliph(height, width, image);
-            break;
-        case 'v':
-            flipv(height, width, image);
-            break;
-        case 'u':
-            mirroru(height, width, image);
-            break;
-        case 'd':
-            mirrord(height, width, image);
-            break;
-        case 'r':
-            mirrorr(height, width, image);
-            break;
-        case 'l':
-            mirrorl(height, width, image);
-            break;
-    }
-
-    // Write outfile's BITMAPFILEHEADER
-    outptr.write(reinterpret_cast<const char *>(&bf), sizeof(BITMAPFILEHEADER));
-
-    // Write outfile's BITMAPINFOHEADER
-    outptr.write(reinterpret_cast<const char *>(&bi), sizeof(BITMAPINFOHEADER));
-
-    // Write new pixels to outfile
-    const char padByte = 0x00;
-    for (int i = 0; i < height; i++)
-    {
-        // Write row to outfile
-        outptr.write(reinterpret_cast<const char *>(image[i].data()), width * sizeof(RGBTRIPLE));
-
-        // Write padding at end of row
-        for (int k = 0; k < padding; k++)
+        if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".bmp")
         {
-            outptr.write(&padByte, 1);
+            candidates.push_back(entry.path());
         }
     }
 
-    // vector and ifstream/ofstream clean up automatically on return
+    if (candidates.empty())
+    {
+        throw std::runtime_error("No supported images found in " + dir.string());
+    }
+
+    std::uniform_int_distribution<size_t> dist(0, candidates.size() - 1);
+    return candidates[dist(rng)];
+}
+
+// Helper: Apply image as Windows desktop wallpaper
+bool set_windows_wallpaper(const fs::path &bmp_path)
+{
+    std::wstring wide_path = fs::absolute(bmp_path).wstring();
+    return SystemParametersInfoW(
+        SPI_SETDESKWALLPAPER,
+        0,
+        const_cast<wchar_t *>(wide_path.c_str()),
+        SPIF_UPDATEINIFILE | SPIF_SENDCHANGE
+    ) != 0;
+}
+
+int main(int argc, char *argv[])
+{
+    // Filter registry
+    const std::unordered_map<char, FilterFn> filters = {
+        {'b', blur},
+        {'e', edges},
+        {'g', grayscale},
+        {'h', fliph},
+        {'v', flipv},
+        {'u', mirroru},
+        {'d', mirrord},
+        {'r', mirrorr},
+        {'l', mirrorl}
+    };
+    const std::vector<char> filter_keys = {'b', 'e', 'g', 'h', 'v', 'u', 'd', 'r', 'l'};
+
+    std::random_device rd;
+    std::mt19937 rng(rd());
+    std::uniform_int_distribution<size_t> filter_dist(0, filter_keys.size() - 1);
+
+    fs::path input_path;
+    std::vector<char> filter_queue;
+
+    try
+    {
+        if (argc == 1)
+        {
+            // Mode 1: Random image from Pictures + 1 random filter
+            input_path = pick_random_image(get_pictures_folder(), rng);
+            filter_queue.push_back(filter_keys[filter_dist(rng)]);
+        }
+        else if (argc == 2)
+        {
+            // Mode 2: Given image + 1 random filter
+            input_path = argv[1];
+            filter_queue.push_back(filter_keys[filter_dist(rng)]);
+        }
+        else if (argc == 3)
+        {
+            // Mode 3: Given image + specified filter(s) (accepts "-gb" or "gb")
+            input_path = argv[1];
+            std::string flags = argv[2];
+            for (char c : flags)
+            {
+                if (c == '-') continue;
+                if (!filters.count(c))
+                {
+                    std::cerr << "Unknown filter flag: '" << c << "'\n";
+                    return 1;
+                }
+                filter_queue.push_back(c);
+            }
+            if (filter_queue.empty())
+            {
+                std::cerr << "No valid filters specified.\n";
+                return 1;
+            }
+        }
+        else
+        {
+            std::cerr << "Usage:\n"
+                      << "  wallpaper.exe                     (random image + random filter)\n"
+                      << "  wallpaper.exe <image>             (given image + random filter)\n"
+                      << "  wallpaper.exe <image> <filters>   (e.g. wallpaper.exe pic.jpg -gb)\n";
+            return 1;
+        }
+
+        if (!fs::exists(input_path))
+        {
+            std::cerr << "File not found: " << input_path << "\n";
+            return 2;
+        }
+
+        // 1. Load image (forces 3 channels: RGB, regardless of PNG alpha or grayscale JPG)
+        int width = 0, height = 0, channels = 0;
+        unsigned char *raw = stbi_load(input_path.string().c_str(), &width, &height, &channels, 3);
+        if (!raw)
+        {
+            std::cerr << "Failed to decode image: " << stbi_failure_reason() << "\n";
+            return 3;
+        }
+
+        // Copy raw flat buffer into 2D Image grid
+        Image image(height, std::vector<Pixel>(width));
+        for (int i = 0; i < height; i++)
+        {
+            for (int j = 0; j < width; j++)
+            {
+                size_t idx = (static_cast<size_t>(i) * width + j) * 3;
+                image[i][j] = {raw[idx], raw[idx + 1], raw[idx + 2]};
+            }
+        }
+        stbi_image_free(raw);
+
+        // 2. Apply queued filters in exact order
+        for (char f : filter_queue)
+        {
+            filters.at(f)(height, width, image);
+        }
+
+        // 3. Flatten back into contiguous RGB buffer
+        std::vector<unsigned char> out_buf(static_cast<size_t>(width) * height * 3);
+        for (int i = 0; i < height; i++)
+        {
+            for (int j = 0; j < width; j++)
+            {
+                size_t idx = (static_cast<size_t>(i) * width + j) * 3;
+                out_buf[idx]     = image[i][j].r;
+                out_buf[idx + 1] = image[i][j].g;
+                out_buf[idx + 2] = image[i][j].b;
+            }
+        }
+
+        // 4. Write lossless BMP to Windows Temp folder (fastest & zero compression artifacts)
+        fs::path out_path = fs::temp_directory_path() / "filtered_wallpaper.bmp";
+        if (!stbi_write_bmp(out_path.string().c_str(), width, height, 3, out_buf.data()))
+        {
+            std::cerr << "Failed to write output wallpaper.\n";
+            return 4;
+        }
+
+        // 5. Apply as Windows Wallpaper
+        if (!set_windows_wallpaper(out_path))
+        {
+            std::cerr << "Failed to set Windows wallpaper.\n";
+            return 5;
+        }
+
+        std::cout << "Applied wallpaper from: " << input_path.filename().string() << "\n";
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << "Error: " << e.what() << "\n";
+        return 6;
+    }
+
     return 0;
 }
