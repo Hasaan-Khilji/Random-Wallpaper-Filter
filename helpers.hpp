@@ -3,6 +3,8 @@
 #include <vector>
 #include "bmp.h"
 
+using namespace std;
+
 // Convert image to grayscale
 void grayscale(int height, int width, vector<vector<RGBTRIPLE>> &image);
 
