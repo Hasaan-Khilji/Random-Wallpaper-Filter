@@ -83,7 +83,32 @@ void mirrord(int height, int width, Image &image) {
 // Blur image
 void blur(int height, int width, Image &image)
 {
-    // Code for blurring
+    vector<vector<Pixel>> copy = image;
+	// Code for blurring
+	for (int i = 0; i < height; i++)
+	{
+	
+		for (int j = 0; j < width; j++)
+		{
+			int sumRed = 0, sumGreen = 0, sumBlue = 0;
+			double count=0;
+			//check the 3 cross 3 box of neighbors around pixel
+			for(int r=i-1;r<=i+1;r++){
+				for(int c=j-1;c<=j+1;c++){
+					if (r >= 0 && r < height && c >= 0 && c < width){
+						sumRed =sumRed+ copy[r][c].r;
+						sumGreen =sumGreen+ copy[r][c].g;
+						sumBlue =sumBlue+ copy[r][c].b;
+						count++;
+					}
+				}
+			}
+				
+				image[i][j].r = sumRed / count;
+                image[i][j].g = sumGreen / count;
+                image[i][j].b = sumBlue / count;
+		}
+	}
 }
 
 // Detect edges
