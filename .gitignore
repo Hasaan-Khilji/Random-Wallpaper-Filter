@@ -1,0 +1,11 @@
+# Compiled binaries and build artifacts
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+*.out
+
+# Editor / IDE folders
+.vscode/
+.vs/
