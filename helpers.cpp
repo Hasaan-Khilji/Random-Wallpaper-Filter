@@ -69,7 +69,11 @@ void mirroru(int height, int width, vector<vector<RGBTRIPLE>> &image) {
 
 // Mirror left half of image to the right
 void mirrord(int height, int width, vector<vector<RGBTRIPLE>> &image) {
-
+	for (int i = 0; i < height/2; i++) {
+    	for (int j = 0; j < width; j++) {
+			image[i][j] = image[height - 1 - i][j];
+		}
+    }
 }
 
 
