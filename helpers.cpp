@@ -4,7 +4,17 @@
 // Convert image to grayscale
 void grayscale(int height, int width, vector<vector<RGBTRIPLE>> &image)
 {
-    // Code to make grayscale
+    for (int i = 0; i < height; i++) {
+        for (int j = 0; j < width; j++) {
+	    // Calculate average of RGB
+	    int avg = round((image[i][j].rgbtRed + image[i][j].rgbtGreen + image[i][j].rgbtBlue) / 3.0);
+	    
+	    // Change RGB values to average
+	    image[i][j].rgbtRed = avg;
+	    image[i][j].rgbtGreen = avg;
+	    image[i][j].rgbtBlue = avg;
+	}
+    }
 }
 
 // Reflect image horizontally
