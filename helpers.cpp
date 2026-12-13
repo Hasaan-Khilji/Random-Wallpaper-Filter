@@ -2,27 +2,27 @@
 #include <cmath>
 
 // Convert image to grayscale
-void grayscale(int height, int width, vector<vector<RGBTRIPLE>> &image)
+void grayscale(int height, int width, Image &image)
 {
     for (int i = 0; i < height; i++) {
         for (int j = 0; j < width; j++) {
 	    // Calculate average of RGB
-	    int avg = round((image[i][j].rgbtRed + image[i][j].rgbtGreen + image[i][j].rgbtBlue) / 3.0);
+	    int avg = round((image[i][j].r + image[i][j].g + image[i][j].b) / 3.0);
 	    
 	    // Change RGB values to average
-	    image[i][j].rgbtRed = avg;
-	    image[i][j].rgbtGreen = avg;
-	    image[i][j].rgbtBlue = avg;
+	    image[i][j].r = avg;
+	    image[i][j].g = avg;
+	    image[i][j].b = avg;
 	}
     }
 }
 
 // Reflect image horizontally
-void fliph(int height, int width, vector<vector<RGBTRIPLE>> &image)
+void fliph(int height, int width, Image &image)
 {
     for (int i = 0; i < height; i++) {
     	for (int j = 0; j < width/2; j++) {
-			RGBTRIPLE temp = image[i][j];
+			Pixel temp = image[i][j];
 			image[i][j] = image[i][width - 1- j];
 			image[i][width - 1 - j] = temp; 
 		}
@@ -30,10 +30,10 @@ void fliph(int height, int width, vector<vector<RGBTRIPLE>> &image)
 }
 
 // Flip image vertically
-void flipv(int height, int width, vector<vector<RGBTRIPLE>> &image) {
+void flipv(int height, int width, Image &image) {
 	for (int i = 0; i < height/2; i++) {
     	for (int j = 0; j < width; j++) {
-			RGBTRIPLE temp = image[i][j];
+			Pixel temp = image[i][j];
 			image[i][j] = image[height - 1 - i][j];
 			image[height - 1 - i][j] = temp; 
 		}
@@ -41,7 +41,7 @@ void flipv(int height, int width, vector<vector<RGBTRIPLE>> &image) {
 }
 
 // Mirror left half of image to the right
-void mirrorl(int height, int width, vector<vector<RGBTRIPLE>> &image) {
+void mirrorl(int height, int width, Image &image) {
 	for (int i = 0; i < height; i++) {
     	for (int j = 0; j < width/2; j++) {
 			image[i][j] = image[i][width - 1- j];
@@ -50,7 +50,7 @@ void mirrorl(int height, int width, vector<vector<RGBTRIPLE>> &image) {
 }
 
 // Mirror left half of image to the right
-void mirrorr(int height, int width, vector<vector<RGBTRIPLE>> &image) {
+void mirrorr(int height, int width, Image &image) {
 	for (int i = 0; i < height; i++) {
     	for (int j = 0; j < width/2; j++) {
 			image[i][width - 1- j] = image[i][j];
@@ -59,7 +59,7 @@ void mirrorr(int height, int width, vector<vector<RGBTRIPLE>> &image) {
 }
 
 // Mirror left half of image to the right
-void mirroru(int height, int width, vector<vector<RGBTRIPLE>> &image) {
+void mirroru(int height, int width, Image &image) {
 	for (int i = 0; i < height/2; i++) {
     	for (int j = 0; j < width; j++) {
 			image[height - 1 - i][j] = image[i][j];
@@ -68,7 +68,7 @@ void mirroru(int height, int width, vector<vector<RGBTRIPLE>> &image) {
 }
 
 // Mirror left half of image to the right
-void mirrord(int height, int width, vector<vector<RGBTRIPLE>> &image) {
+void mirrord(int height, int width, Image &image) {
 	for (int i = 0; i < height/2; i++) {
     	for (int j = 0; j < width; j++) {
 			image[i][j] = image[height - 1 - i][j];
@@ -78,16 +78,16 @@ void mirrord(int height, int width, vector<vector<RGBTRIPLE>> &image) {
 
 
 // Blur image
-void blur(int height, int width, vector<vector<RGBTRIPLE>> &image)
+void blur(int height, int width, Image &image)
 {
     // Code for blurring
 }
 
 // Detect edges
-void edges(int height, int width, vector<vector<RGBTRIPLE>> &image)
+void edges(int height, int width, Image &image)
 {
     // Code for Edging
-	vector<vector<RGBTRIPLE>> original(height, vector<RGBTRIPLE>(width));
+	Image original(height, vector<Pixel>(width));
 
 	//making a copy of the original image array for reference
 	for (int i = 0; i < height; i++) {
@@ -115,12 +115,12 @@ void edges(int height, int width, vector<vector<RGBTRIPLE>> &image)
 					//ignoring the non-existant pixels
 					if (!(k < 0 || k >= height || l < 0 || l >= width))
                     {
-					Gy_red += original[k][l].rgbtRed * G_y[counter];
-					Gy_blue += original[k][l].rgbtBlue * G_y[counter];
-					Gy_green += original[k][l].rgbtGreen * G_y[counter];
-					Gx_red += original[k][l].rgbtRed * G_x[counter];
-					Gx_blue += original[k][l].rgbtBlue * G_x[counter];
-					Gx_green += original[k][l].rgbtGreen * G_x[counter];
+					Gy_red += original[k][l].r * G_y[counter];
+					Gy_blue += original[k][l].b * G_y[counter];
+					Gy_green += original[k][l].g * G_y[counter];
+					Gx_red += original[k][l].r * G_x[counter];
+					Gx_blue += original[k][l].b * G_x[counter];
+					Gx_green += original[k][l].g * G_x[counter];
 					}
 					counter++;
 				}
@@ -131,21 +131,21 @@ void edges(int height, int width, vector<vector<RGBTRIPLE>> &image)
 			if(magicians_red>255)
 			magicians_red=255;
 
-			image[i][j].rgbtRed = magicians_red;
+			image[i][j].r = magicians_red;
 
 
 			int all_blue = sqrt(pow(Gy_blue,2) + pow(Gx_blue, 2));
 			if(all_blue >255)
 			all_blue =255;
 
-			image[i][j].rgbtBlue = all_blue;
+			image[i][j].b = all_blue;
 
 
 			int hierophant_green = sqrt(pow(Gy_green,2) + pow(Gx_green, 2));
 			if(hierophant_green>255)
 			hierophant_green =255;
 
-			image[i][j].rgbtGreen = hierophant_green;
+			image[i][j].g = hierophant_green;
 		
 		}
 
