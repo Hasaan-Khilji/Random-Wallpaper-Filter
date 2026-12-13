@@ -42,7 +42,11 @@ void flipv(int height, int width, vector<vector<RGBTRIPLE>> &image) {
 
 // Mirror left half of image to the right
 void mirrorl(int height, int width, vector<vector<RGBTRIPLE>> &image) {
-
+	for (int i = 0; i < height; i++) {
+    	for (int j = 0; j < width/2; j++) {
+			image[i][j] = image[i][width - 1- j];
+		}
+    }
 }
 
 // Mirror left half of image to the right
