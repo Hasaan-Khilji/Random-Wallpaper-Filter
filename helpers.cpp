@@ -18,7 +18,7 @@ void grayscale(int height, int width, vector<vector<RGBTRIPLE>> &image)
 }
 
 // Reflect image horizontally
-void reflect(int height, int width, vector<vector<RGBTRIPLE>> &image)
+void fliph(int height, int width, vector<vector<RGBTRIPLE>> &image)
 {
     for (int i = 0; i < height; i++) {
     	for (int j = 0; j < width/2; j++) {
