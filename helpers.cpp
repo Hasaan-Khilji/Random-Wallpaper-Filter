@@ -1,5 +1,8 @@
 #include "helpers.hpp"
 #include <cmath>
+#include <vector>
+
+using namespace std;
 
 // Convert image to grayscale
 void grayscale(int height, int width, Image &image)
