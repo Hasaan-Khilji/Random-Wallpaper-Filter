@@ -25,7 +25,7 @@ int main(int argc, char *argv[])
     // Ensure only one filter
     if (getopt(argc, argv, filters) != -1)
     {
-        cerr << "Only one filter allowed.\n";
+        cout << "Only one filter allowed.\n";
         return 2;
     }
 
@@ -42,9 +42,8 @@ int main(int argc, char *argv[])
 
     // Open input file in binary mode
     ifstream inptr(infile, ios::binary);
-    if (!inptr)
-    cout << "Could not open " << infile << ".\n";
-    {
+    if (!inptr) {
+    	cout << "Could not open " << infile << ".\n";
         return 4;
     }
 
