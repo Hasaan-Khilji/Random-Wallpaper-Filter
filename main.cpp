@@ -85,9 +85,10 @@ int main(int argc, char *argv[])
         {'u', mirroru},
         {'d', mirrord},
         {'r', mirrorr},
-        {'l', mirrorl}
+        {'l', mirrorl},
+        {'n', nofilter}
     };
-    const std::vector<char> filter_keys = {'b', 'e', 'g', 'h', 'v', 'u', 'd', 'r', 'l'};
+    const std::vector<char> filter_keys = {'b', 'e', 'g', 'h', 'v', 'u', 'd', 'r', 'l', 'n'};
 
     std::random_device rd;
     std::mt19937 rng(rd());
@@ -106,6 +107,26 @@ int main(int argc, char *argv[])
         }
         else if (argc == 2)
         {
+            if (std::string(argv[1]) == "-help")
+            {
+                std::cout << "Usage:\n"
+                          << "  wallpaper.exe                     (random image + random filter)\n"
+                          << "  wallpaper.exe <image>             (given image + random filter)\n"
+                          << "  wallpaper.exe <image> <filters>   (e.g. wallpaper.exe pic.jpg -gb)\n"
+                          << "  wallpaper.exe -help               (this help message)\n\n"
+                          << "Supported filters:\n"
+                          << "  g - Grayscale\n"
+                          << "  b - Blur\n"
+                          << "  e - Edges\n"
+                          << "  h - Flip Horizontal\n"
+                          << "  v - Flip Vertical\n"
+                          << "  u - Mirror Up\n"
+                          << "  d - Mirror Down\n"
+                          << "  r - Mirror Right\n"
+                          << "  l - Mirror Left\n"
+                          << "  n - No Filter\n\n";
+                return 0;
+            }
             // Mode 2: Given image + 1 random filter
             input_path = argv[1];
             filter_queue.push_back(filter_keys[filter_dist(rng)]);
@@ -120,14 +141,14 @@ int main(int argc, char *argv[])
                 if (c == '-') continue;
                 if (!filters.count(c))
                 {
-                    std::cerr << "Unknown filter flag: '" << c << "'\n";
+                    std::cerr << "Unknown filter flag: '" << c << "'\n Run ./wallpaper.exe -help for usage instructions.\n\n";
                     return 1;
                 }
                 filter_queue.push_back(c);
             }
             if (filter_queue.empty())
             {
-                std::cerr << "No valid filters specified.\n";
+                std::cerr << "No valid filters specified.\n Run ./wallpaper.exe -help for usage instructions.\n\n";
                 return 1;
             }
         }
@@ -136,13 +157,25 @@ int main(int argc, char *argv[])
             std::cerr << "Usage:\n"
                       << "  wallpaper.exe                     (random image + random filter)\n"
                       << "  wallpaper.exe <image>             (given image + random filter)\n"
-                      << "  wallpaper.exe <image> <filters>   (e.g. wallpaper.exe pic.jpg -gb)\n";
+                      << "  wallpaper.exe <image> <filters>   (e.g. wallpaper.exe pic.jpg -gb)\n"
+                      << "  wallpaper.exe -help               (this help message)\n\n"
+                      << "Supported filters:\n"
+                      << "  g - Grayscale\n"
+                      << "  b - Blur\n"
+                      << "  e - Edges\n"
+                      << "  h - Flip Horizontal\n"
+                      << "  v - Flip Vertical\n"
+                      << "  u - Mirror Up\n"
+                      << "  d - Mirror Down\n"
+                      << "  r - Mirror Right\n"
+                      << "  l - Mirror Left\n"
+                      << "  n - No Filter\n\n";
             return 1;
         }
 
         if (!fs::exists(input_path))
         {
-            std::cerr << "File not found: " << input_path << "\n";
+            std::cerr << "File not found: " << input_path << "\n\n" << "Run ./wallpaper.exe -help for usage instructions.\n\n";
             return 2;
         }
 

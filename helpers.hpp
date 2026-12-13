@@ -21,3 +21,4 @@ void mirroru(int height, int width, Image &image);
 void mirrord(int height, int width, Image &image);
 void mirrorr(int height, int width, Image &image);
 void mirrorl(int height, int width, Image &image);
+void nofilter(int height, int width, Image &image);
