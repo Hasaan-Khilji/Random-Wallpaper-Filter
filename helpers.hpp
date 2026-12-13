@@ -1,34 +1,23 @@
+// helpers.hpp
 #pragma once
 
+#include <cstdint>
 #include <vector>
-#include "bmp.h"
 
-using namespace std;
+struct Pixel {
+    uint8_t r;
+    uint8_t g;
+    uint8_t b;
+};
 
-// Convert image to grayscale
-void grayscale(int height, int width, vector<vector<RGBTRIPLE>> &image);
+using Image = std::vector<std::vector<Pixel>>;
 
-// Flip image horizontally
-void fliph(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
-// Flip image vertically
-void flipv(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
-// Mirror left half of image to the right
-void mirrorl(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
-// Mirror left half of image to the right
-void mirrorr(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
-// Mirror left half of image to the right
-void mirroru(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
-// Mirror left half of image to the right
-void mirrord(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
-// Detect edges
-void edges(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
-// Blur image
-void blur(int height, int width, vector<vector<RGBTRIPLE>> &image);
-
+void grayscale(int height, int width, Image &image);
+void blur(int height, int width, Image &image);
+void edges(int height, int width, Image &image);
+void fliph(int height, int width, Image &image);
+void flipv(int height, int width, Image &image);
+void mirroru(int height, int width, Image &image);
+void mirrord(int height, int width, Image &image);
+void mirrorr(int height, int width, Image &image);
+void mirrorl(int height, int width, Image &image);
