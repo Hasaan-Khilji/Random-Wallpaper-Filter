@@ -1,3 +1,8 @@
+// Team:
+// Hassan Khilji, 590617
+// Syed Muhammad Haris, 605782
+// Ahmed Hussain, 595121
+
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
