@@ -89,8 +89,16 @@ bool set_windows_wallpaper(const fs::path &bmp_path)
     ) != 0;
 }
 
-int main()
+void choice_check (int &choice, int min, int max)
 {
+    while (!(cin >> choice) || choice < min || choice > max) {
+        cout << "Please enter a valid option (" << min << "-" << max << "): ";
+        cin.clear();
+        cin.ignore(10000, '\n');
+    }
+}
+
+int main() {
     // Filter registry
     const unordered_map<char, FilterInfo> filters = {
         {'b', {"Blur",         blur}},
@@ -115,15 +123,13 @@ int main()
     vector<char> filter_queue;
 
     int path;
-    cout << "CHOOSE:\n1)Custom Image\n2)Random Image\n0)Exit\n"
+    cout << "CHOOSE:\n1)Custom Image\n2)Random Image\n0)Exit\n";
     choice_check(path, 0, 2);
 
     switch (path) {
         case 1:
-            string file_path;
             cout << "Enter image path: ";
-            cin >> file_path;
-            input_path = file_path;
+            cin >> input_path;
             break;
         case 2:
             input_path = pick_random_image(get_pictures_folder(), rng);
@@ -140,44 +146,33 @@ int main()
 
     int filter;
     int n;
-    cout << "CHOOSE:\n1)Apply Filters Yourself\n2)Random Filter\n0)Exit\n"
-    choice_check(filter, 0, 2)
+    cout << "CHOOSE:\n1)Apply Filters Yourself\n2)Random Filter\n0)Exit\n";
+    choice_check(filter, 0, 2);
+    if (filter == 0) return 1;
     cout << "Number of filters? ";
     while (!(cin >> n) || n <= 0) {
         cout << "Please enter a non-zero positive number: ";
         cin.clear();
-        cin.ignore(__INT_MAX__, '\n');
+        cin.ignore(10000, '\n');
     }
-    
+
+    string filter_key_string;
     switch (filter) {
         case 1:
-            int filter_key_string;
+            print_filters(filter_keys, filters);
             for (int i = 0; i < n; i++) {
-                int ch;
-                cout << "Choose your "<< i+1 << " filter:";
-                print_filters(filter_keys, filters);
-                cin >> ch;
-                filter_key_string += ch;
-                filter.queue.push_back(filter_keys[ch]);
-            }
-            for (char c : filter_key_string)
-            {
-                if (!filters.count(c))
-                {
-                    cerr << "Unknown filter flag: '" << c << '\n';
-                    continue
+                string ch;
+                cout << "Choose filter #" << i + 1 << " (enter key letter): ";
+                while (!(cin >> ch) || !filters.count(static_cast<char>(tolower(ch[0])))) {
+                    cout << "Unknown filter '" << ch << "'. Enter a valid key: ";
+                    cin.clear();
+                    cin.ignore(10000, '\n');
                 }
-                filter_queue.push_back(c);
-            }
-            if (filter_queue.empty())
-            {
-                cerr << "No valid filters specified.\n";
-                return 3;
+                filter_queue.push_back(static_cast<char>(tolower(ch[0])));
             }
             break;
         case 2:
-            size_t num_filters = uniform_int_distribution<size_t>(1, n)(rng);
-            for (size_t i = 0; i < num_filters; ++i)
+            for (size_t i = 0; i < n; ++i)
             {
                 int rand = filter_dist(rng);
                 if (find(filter_queue.begin(), filter_queue.end(), filter_keys[rand]) == filter_queue.end()) // Avoid duplicates
@@ -186,78 +181,7 @@ int main()
                 }
             }
             break;
-        case 0;
-            return 1;
-    // }
-
-    // if (argc == 1)
-    // {
-
-    //     // Mode 1: Random image from Pictures + random filters
-    //     input_path = pick_random_image(get_pictures_folder(), rng);
-    //     size_t num_filters = uniform_int_distribution<size_t>(1, 4)(rng);
-    //     for (size_t i = 0; i < num_filters; ++i)
-    //     {
-    //         int rand = filter_dist(rng);
-    //         if (find(filter_queue.begin(), filter_queue.end(), filter_keys[rand]) == filter_queue.end()) // Avoid duplicates
-    //         {
-    //             filter_queue.push_back(filter_keys[rand]);
-    //         }
-    //     }
-    // }
-    // else if (argc == 2)
-    // {
-    //     if (string(argv[1]) == "-help")
-    //     {
-    //         print_help(cout, filter_keys, filters);
-    //         return 0;
-    //     }
-    //     // Mode 2: Given image + random filters
-    //     input_path = argv[1];
-    //     size_t num_filters = uniform_int_distribution<size_t>(1, 4)(rng);
-    //     for (size_t i = 0; i < num_filters; ++i)
-    //     {
-    //         int rand = filter_dist(rng);
-    //         if (find(filter_queue.begin(), filter_queue.end(), filter_keys[rand]) == filter_queue.end()) // Avoid duplicates
-    //         {
-    //             filter_queue.push_back(filter_keys[rand]);
-    //         }
-    //     }
-    // }
-    // else if (argc == 3)
-    // {
-    //     // Mode 3: Given image + specified filter(s) (accepts "-gb" or "gb")
-    //     input_path = argv[1];
-    //     string flags = argv[2];
-    //     for (char c : flags)
-    //     {
-    //         if (c == '-') continue;
-    //         if (!filters.count(c))
-    //         {
-    //             cerr << "Unknown filter flag: '" << c << "'\n Run wallpaper.exe -help for usage instructions.\n\n";
-    //             return 1;
-    //         }
-    //         filter_queue.push_back(c);
-    //     }
-    //     if (filter_queue.empty())
-    //     {
-    //         cerr << "No valid filters specified.\n Run wallpaper.exe -help for usage instructions.\n\n";
-    //         return 1;
-    //     }
-    // }
-    // else
-    // {
-    //     print_help(cerr, filter_keys, filters);
-    //     return 1;
-    // }
-
-    // if (!fs::exists(input_path))
-    // {
-    //     cerr << "File not found: " << input_path << "\n\n" << "Run wallpaper.exe -help for usage instructions.\n\n";
-    //     return 2;
-    // }
-
-        
+    }   
 
     // 1. Load image (forces 3 channels: RGB, regardless of PNG alpha or grayscale JPG)
     int width = 0, height = 0, channels = 0;
