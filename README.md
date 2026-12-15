@@ -4,6 +4,11 @@ This program is written in the C++ language and only works for Windows OS.<br>
 The core of this program applies filters to images (and sets them as wallpaper). The supported file types are png, jpg, jpeg and bmp.<br>
 Random Wallpaper Filter is written by my group members and me collaboratively, although they don't have GitHub so I'm unable to tag them here.
 
+Team:
+Hassan Khilji, 590617
+Syed Muhammad Haris, 605782
+Ahmed Hussain, 595121
+
 ### Pre-Requisites
 NONE!
 If you download the executable file from releases, it should work out-of-the-box.
@@ -25,26 +30,12 @@ Once the repository is cloned, go to the folder and run the build.bat file.
 **wallpaper.exe** will appear in the folder
 
 ### Usage/Functionality
-This program can do 3 main functions based on the command line arguments:
-- ##### No Command-Line Arguments (Just double clicking)
-  The program will take a random image from the User's default Pictures folder and apply random filters to it before setting it as the user's desktop wallpaper.
-
-- ##### Giving just an image to the program
-  This can be achieved in to ways:
-  - via command-line (.\wallpaper.exe "/path/to/image.png")
-  - by dragging an image on top of the executable file and dropping it.
-  <br>
-  This applies random filters to the given image and sets that as the user's wallpaper
-- ##### Giving an image and filter flags
-  This can only be done through command-line
-  ```
-  .\wallpaper.exe "/path/to/my image.png" [flags]
-  ```
-  Example:
-  ```
-  .\wallpaper.exe "C:/Users/USER_NAME/Pictures/Luffy.jpg" -egbh
-  ```
-  This example takes an image called Luffy.jpg from the Pictures folder, applies Edges filter, Turns it to Grayscale, Adds Blur effect and Flips it Horizontally (and then sets it as wallpaper ofc).
+This program will guide you through itself with menus.<br>
+- First you can select between random and custom image.
+- Then between random and custom filters.
+- Then number of filters.
+- Then selection of filters (if custom filters were chosen).
+- Then the program will apply filters to the image and set it as wallpaper
   <br>
   You can add however many filters you want, however many times you want, and in whatever order you like! So play around with the filters as much as you can 😉.
   <br>
