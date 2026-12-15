@@ -82,98 +82,37 @@ void mirrord(int height, int width, Image &image) {
 
 
 // Blur image
-// Helper: Runs one horizontal + one vertical sliding-window box blur pass
-void boxBlurPass(int height, int width, vector<vector<Pixel>> &src, vector<vector<Pixel>> &temp, int r)
-{
-    if (r < 1) return;
-    int windowSize = 2 * r + 1;
-    int halfWindow = windowSize / 2; // Used for fast integer rounding
-
-    // PASS 1: Horizontal Sliding Window (src -> temp)
-    for (int i = 0; i < height; i++)
-    {
-        long sumRed = 0, sumGreen = 0, sumBlue = 0;
-
-        for (int l = -r; l <= r; l++)
-        {
-            int idx = max(0, min(width - 1, l));
-            sumRed += src[i][idx].r;
-            sumGreen += src[i][idx].g;
-            sumBlue += src[i][idx].b;
-        }
-
-        for (int j = 0; j < width; j++)
-        {
-            temp[i][j].r = (sumRed + halfWindow) / windowSize;
-            temp[i][j].g = (sumGreen + halfWindow) / windowSize;
-            temp[i][j].b = (sumBlue + halfWindow) / windowSize;
-
-            int enterIdx = min(width - 1, j + r + 1);
-            int leaveIdx = max(0, j - r);
-
-            sumRed   += src[i][enterIdx].r - src[i][leaveIdx].r;
-            sumGreen += src[i][enterIdx].g - src[i][leaveIdx].g;
-            sumBlue  += src[i][enterIdx].b - src[i][leaveIdx].b;
-        }
-    }
-
-    // PASS 2: Vertical Sliding Window (temp -> src)
-    for (int j = 0; j < width; j++)
-    {
-        long sumRed = 0, sumGreen = 0, sumBlue = 0;
-
-        for (int k = -r; k <= r; k++)
-        {
-            int idx = max(0, min(height - 1, k));
-            sumRed += temp[idx][j].r;
-            sumGreen += temp[idx][j].g;
-            sumBlue += temp[idx][j].b;
-        }
-
-        for (int i = 0; i < height; i++)
-        {
-            src[i][j].r = (sumRed + halfWindow) / windowSize;
-            src[i][j].g = (sumGreen + halfWindow) / windowSize;
-            src[i][j].b = (sumBlue + halfWindow) / windowSize;
-
-            int enterIdx = min(height - 1, i + r + 1);
-            int leaveIdx = max(0, i - r);
-
-            sumRed   += temp[enterIdx][j].r - temp[leaveIdx][j].r;
-            sumGreen += temp[enterIdx][j].g - temp[leaveIdx][j].g;
-            sumBlue  += temp[enterIdx][j].b - temp[leaveIdx][j].b;
-        }
-    }
-}
-
-// Main Function: Fast Gaussian Blur via 3 Box Blur Passes
 void blur(int height, int width, Image &image)
 {
-    double strength = 0.015; // Noticeable blur on both thumbnails and 1080p/4K wallpapers
-    int D = min(height, width);
-    double sigma = max(1.0, D * strength); // Guarantee at least sigma = 1.0 (wl >= 3, r >= 1)
+    vector<vector<Pixel>> copy = image;
+	// Code for blurring
+	for (int i = 0; i < height; i++)
+	{
+	
+		for (int j = 0; j < width; j++)
+		{
+			int sumRed = 0, sumGreen = 0, sumBlue = 0;
+			double count=0;
+			//check the 3 cross 3 box of neighbors around pixel
+			for(int r=i-1;r<=i+1;r++){
+				for(int c=j-1;c<=j+1;c++){
+					if (r >= 0 && r < height && c >= 0 && c < width){
+						sumRed =sumRed+ copy[r][c].r;
+						sumGreen =sumGreen+ copy[r][c].g;
+						sumBlue =sumBlue+ copy[r][c].b;
+						count++;
+					}
 
-    // Calculate the 3 box widths for a 3-pass Gaussian approximation
-    int n = 3;
-    double wIdeal = sqrt((12.0 * sigma * sigma / n) + 1.0);
-    int wl = floor(wIdeal);
-    if (wl % 2 == 0) wl--; // Must be odd
-    if (wl < 3) wl = 3;    // Ensure radius r >= 1 so boxBlurPass never no-ops
-    int wu = wl + 2;
+						
+					}
 
-    double mIdeal = (12.0 * sigma * sigma - n * wl * wl - 4.0 * n * wl - 3.0 * n) / (-4.0 * wl - 4.0);
-    int m = max(0, min(n, static_cast<int>(round(mIdeal))));
-
-    // Allocate the temporary buffer only once
-    vector<vector<Pixel>> temp(height, vector<Pixel>(width));
-
-    // Run the 3 passes
-    for (int pass = 0; pass < n; pass++)
-    {
-        int boxWidth = (pass < m) ? wl : wu;
-        int r = (boxWidth - 1) / 2;
-        boxBlurPass(height, width, image, temp, r);
-    }
+				}
+				
+				image[i][j].r = sumRed / count;
+                image[i][j].g = sumGreen / count;
+                image[i][j].g = sumBlue / count;
+			}
+		}
 }
 
 
